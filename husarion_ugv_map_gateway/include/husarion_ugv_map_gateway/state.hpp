@@ -28,6 +28,8 @@ namespace husarion_ugv_map_gateway
 
 constexpr const char * kStateName = "cockpit/nav";
 constexpr const char * kStateSchema = "1";
+// The largest `loc_age_s` written: the page and the agent refuse a value over 10^7 s (§18.2).
+constexpr double kLocAgeMaxS = 1e7;
 
 // Everything `cockpit/nav/state` carries (§5.2).
 struct StateInputs
@@ -53,13 +55,21 @@ struct StateInputs
   std::optional<std::array<double, 3>> laser;  // x, y, yaw on the base
   std::optional<double> map_stamp;
   std::optional<double> clock_offset_s;
+  // Seconds since the stamp of the newest map -> odom transform (§18); none since start: unknown.
+  std::optional<double> loc_age_s;
 };
 
+// The age of the localisation at `now`: `now` minus the stamp of the newest map -> odom transform,
+// or none when no transform has come (or either time is not finite). A stamp ahead of `now`
+// (clock skew) is age 0, and the age stops at kLocAgeMaxS: the page and the agent refuse a
+// negative age or one over 10^7 s, and either would make the whole state invalid.
+std::optional<double> LocAge(double now, std::optional<double> last_stamp);
+
 // The `values` of the message, in a fixed order. Every value parses: numbers are finite decimals
-// (non-finite inputs are written as 0), words are from their lists, and only `fix_age_s` and
-// `clock_offset_s` can be the word `unknown`. lat0, lon0 and yaw are 0 while there is no
-// alignment (align_version is then 0 or tells the page it has none). The laser keys are left out
-// until its transform is known (phase 2).
+// (non-finite inputs are written as 0), words are from their lists, and only `fix_age_s`,
+// `clock_offset_s` and `loc_age_s` can be the word `unknown`. lat0, lon0 and yaw are 0 while there
+// is no alignment (align_version is then 0 or tells the page it has none). The laser keys are left
+// out until its transform is known (phase 2).
 std::vector<std::pair<std::string, std::string>> StateValues(const StateInputs & in);
 
 // The serialized (CDR) size of a DiagnosticStatus with these strings, for the 4096 B lane cap.

@@ -53,6 +53,14 @@ size_t CdrString(size_t at, const std::string & s)
 
 }  // namespace
 
+std::optional<double> LocAge(double now, std::optional<double> last_stamp)
+{
+  if (!last_stamp || !std::isfinite(now) || !std::isfinite(*last_stamp)) {
+    return std::nullopt;
+  }
+  return std::clamp(now - *last_stamp, 0.0, kLocAgeMaxS);
+}
+
 std::vector<std::pair<std::string, std::string>> StateValues(const StateInputs & in)
 {
   const bool has = in.alignment.has_value();
@@ -86,6 +94,9 @@ std::vector<std::pair<std::string, std::string>> StateValues(const StateInputs &
   }
   v.emplace_back("map_stamp", Num(in.map_stamp.value_or(0.0), 9));
   v.emplace_back("clock_offset_s", in.clock_offset_s ? Num(*in.clock_offset_s, 3) : "unknown");
+  // Last, after the keys of schema 1's first release (§18): older readers ignore it.
+  v.emplace_back(
+    "loc_age_s", in.loc_age_s ? Num(std::clamp(*in.loc_age_s, 0.0, kLocAgeMaxS), 1) : "unknown");
   return v;
 }
 

@@ -14,7 +14,7 @@
 
 // §11.2: every published float is finite (an inf scan range becomes range_max + 1); the spacing
 // of `state` and `plan` (a change inside the window is sent late, not lost); clock_offset_s; the
-// `state` values all parse and fit the lane's 4096 B.
+// `state` values all parse and fit the lane's 4096 B; loc_age_s (§18).
 
 #include <gtest/gtest.h>
 
@@ -224,6 +224,7 @@ StateInputs WorstCase()
   in.laser = std::array<double, 3>{-12.345, -12.345, -3.1416};
   in.map_stamp = 4102444800.123456789;
   in.clock_offset_s = -99999.999;
+  in.loc_age_s = 1e12;  // written as the cap, 10000000.0
   return in;
 }
 
@@ -236,6 +237,7 @@ TEST(State, EveryValueParses)
   in.alignment->rms_m = std::numeric_limits<double>::quiet_NaN();
   in.clock_offset_s = std::nullopt;
   in.fix_age_s = std::nullopt;
+  in.loc_age_s = std::nullopt;
   const auto values = StateValues(in);
   const std::regex number("^-?[0-9]+(\\.[0-9]+)?$");
   const std::set<std::string> words = {
@@ -244,7 +246,7 @@ TEST(State, EveryValueParses)
     if (words.count(k)) {
       continue;
     }
-    if ((k == "clock_offset_s" || k == "fix_age_s") && v == "unknown") {
+    if ((k == "clock_offset_s" || k == "fix_age_s" || k == "loc_age_s") && v == "unknown") {
       continue;
     }
     EXPECT_TRUE(std::regex_match(v, number)) << k << "=" << v;
@@ -269,6 +271,7 @@ TEST(State, EveryValueParses)
                          "clock_offset_s"}) {
     EXPECT_TRUE(keys.count(k)) << k;
   }
+  EXPECT_TRUE(keys.count("loc_age_s"));
 }
 
 TEST(State, Formats)
@@ -309,10 +312,63 @@ TEST(State, Formats)
   EXPECT_EQ(get("clock_offset_s"), "0.000");
 }
 
+TEST(State, LocAgeIsUnknownBeforeTheFirstTransform)
+{
+  EXPECT_FALSE(LocAge(1000.0, std::nullopt).has_value());
+  StateInputs in;
+  in.loc_age_s = LocAge(1000.0, std::nullopt);
+  const auto values = StateValues(in);
+  ASSERT_FALSE(values.empty());
+  // Appended after every key of the first release, so their order is unchanged.
+  EXPECT_EQ(values.back().first, "loc_age_s");
+  EXPECT_EQ(values.end()[-2].first, "clock_offset_s");
+  EXPECT_EQ(values.back().second, "unknown");
+}
+
+TEST(State, LocAgeGrowsWhileFrozenAndResetsOnAFreshTransform)
+{
+  auto written = [](double now, std::optional<double> stamp) {
+    StateInputs in;
+    in.loc_age_s = LocAge(now, stamp);
+    return StateValues(in).back().second;
+  };
+  // A working localisation: the newest map -> odom is a fraction of a second old.
+  EXPECT_EQ(written(1000.3, 1000.0), "0.3");
+  // The publisher freezes at 1000.0: the age grows with the clock, with no new message.
+  EXPECT_EQ(written(1002.0, 1000.0), "2.0");
+  EXPECT_EQ(written(1002.1, 1000.0), "2.1");
+  EXPECT_EQ(written(1000.0 + 259200.0, 1000.0), "259200.0");  // three days
+  // A fresh transform: back near zero.
+  EXPECT_EQ(written(1000.0 + 259200.08, 1000.0 + 259200.0), "0.1");
+  EXPECT_EQ(written(5000.0, 5000.0), "0.0");
+}
+
+TEST(State, LocAgeIsNeverNegativeNorOverTheCap)
+{
+  // A stamp from the future (clock skew): 0, never "-0.5".
+  EXPECT_DOUBLE_EQ(*LocAge(1000.0, 1000.5), 0.0);
+  StateInputs in;
+  in.loc_age_s = LocAge(1000.0, 1000.5);
+  EXPECT_EQ(StateValues(in).back().second, "0.0");
+  in.loc_age_s = -0.04;  // even when handed one directly
+  EXPECT_EQ(StateValues(in).back().second, "0.0");
+  // A stamp of 0 (a static map -> odom) against today's clock: held at 10^7.
+  EXPECT_DOUBLE_EQ(*LocAge(1764540000.0, 0.0), kLocAgeMaxS);
+  in.loc_age_s = LocAge(1764540000.0, 0.0);
+  EXPECT_EQ(StateValues(in).back().second, "10000000.0");
+  in.loc_age_s = 1e300;
+  EXPECT_EQ(StateValues(in).back().second, "10000000.0");
+  // Times that are not numbers say nothing.
+  EXPECT_FALSE(LocAge(std::numeric_limits<double>::quiet_NaN(), 1.0).has_value());
+  EXPECT_FALSE(LocAge(1.0, std::numeric_limits<double>::infinity()).has_value());
+}
+
 TEST(State, FitsTheLaneCap)
 {
   const StateInputs in = WorstCase();
   const auto values = StateValues(in);
+  ASSERT_EQ(values.back().first, "loc_age_s");
+  EXPECT_EQ(values.back().second, "10000000.0");  // the longest it can be
   const size_t size = DiagnosticStatusCdrSize(kStateName, "not_aligned", in.epoch, values);
   EXPECT_LT(size, 4096u);
   EXPECT_GT(size, 500u);  // sanity: the estimate counts every string

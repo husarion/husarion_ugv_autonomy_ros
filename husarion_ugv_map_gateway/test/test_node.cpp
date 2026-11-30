@@ -20,7 +20,9 @@
 // the map, pose and plan products; clock_offset_s; the spacing of `state`; the local costmap
 // (R26): nothing without its transform, then placed in the map frame, at most 1 Hz on a change
 // and every 2 s when still; the scan (M2a): at most 720 finite ranges at about 4 Hz, the
-// nearest obstacle kept, state's laser keys placing the scan's own frame.
+// nearest obstacle kept, state's laser keys placing the scan's own frame; loc_age_s (§18):
+// unknown before map -> odom, growing while it is frozen, small again on a fresh one, days when
+// a frozen publisher keeps sending a days-old stamp to a gateway started after it froze.
 
 #include <gtest/gtest.h>
 #include <unistd.h>
@@ -172,6 +174,7 @@ protected:
     if (odom_on_) {
       // map -> odom for the local costmap (R26): odom at (2, 1), turned by 0.5 rad.
       t.child_frame_id = Frame("odom");
+      t.header.stamp = helper_->now() - rclcpp::Duration::from_seconds(odom_behind_s_);
       t.transform.translation.x = 2.0;
       t.transform.translation.y = 1.0;
       t.transform.rotation.z = std::sin(0.5 / 2);
@@ -358,6 +361,7 @@ protected:
   rclcpp::TimerBase::SharedPtr tf_timer_;
   bool tf_on_ = true;
   bool odom_on_ = false;
+  double odom_behind_s_ = 0.0;  // map -> odom stamped this far in the past (a frozen SLAM)
   bool scan_frame_on_ = false;
   std::function<std::pair<double, double>(double)> path_;
   rclcpp::Service<Trigger>::SharedPtr is_active_srv_;
@@ -1267,4 +1271,53 @@ TEST_F(GatewayTest, ScanAt4HzWithAtMost720FiniteRanges)
   }
   SpinFor(0.4s);
   EXPECT_TRUE(got.empty());
+}
+
+TEST_F(GatewayTest, LocAgeFollowsTheNewestMapToOdom)
+{
+  auto age = [&]() -> std::optional<double> {
+    const std::string v = Value("loc_age_s");
+    if (v == "unknown" || v == "<missing>" || v == "<no state>") {
+      return std::nullopt;
+    }
+    return std::stod(v);
+  };
+  StartGateway();
+  // map -> base_link only: no localisation yet.
+  ASSERT_TRUE(WaitValue("loc_age_s", "unknown"));
+  // map -> odom at 20 Hz: a fraction of a second old.
+  odom_on_ = true;
+  ASSERT_TRUE(SpinUntil([&] { return age() && *age() < 0.5; }, 5s)) << Value("loc_age_s");
+  // The publisher stops: the gateway still holds its last map -> odom, and the age grows.
+  odom_on_ = false;
+  ASSERT_TRUE(SpinUntil([&] { return age() && *age() >= 2.0; }, 5s)) << Value("loc_age_s");
+  // A fresh one: small again.
+  odom_on_ = true;
+  ASSERT_TRUE(SpinUntil([&] { return age() && *age() < 0.5; }, 5s)) << Value("loc_age_s");
+}
+
+TEST_F(GatewayTest, LocAgeReadsDaysFromAFrozenPublishersOldStamp)
+{
+  // panther-0957 (§18.1): slam_toolbox kept sending a map -> odom stamped days earlier. A gateway
+  // started after the freeze still reads its age from that stamp, not from when it came.
+  odom_behind_s_ = 259200.0;
+  odom_on_ = true;
+  StartGateway();
+  ASSERT_TRUE(SpinUntil(
+    [&] {
+      const std::string v = Value("loc_age_s");
+      return v != "unknown" && v != "<missing>" && v != "<no state>" &&
+             std::abs(std::stod(v) - 259200.0) < 5.0;
+    },
+    10s))
+    << Value("loc_age_s");
+  // The localisation comes back: small again.
+  odom_behind_s_ = 0.0;
+  ASSERT_TRUE(SpinUntil(
+    [&] {
+      const std::string v = Value("loc_age_s");
+      return v != "unknown" && std::stod(v) < 0.5;
+    },
+    5s))
+    << Value("loc_age_s");
 }

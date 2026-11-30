@@ -96,6 +96,7 @@ MapGatewayNode::MapGatewayNode(const rclcpp::NodeOptions & options) : Node("map_
   const auto status_topic = declare_parameter<std::string>(
     "nav_status_topic", "navigate_to_pose/_action/status");
   map_frame_ = Frame(declare_parameter<std::string>("map_frame", ""), "map");
+  odom_frame_ = Frame(declare_parameter<std::string>("odom_frame", ""), "odom");
   base_frame_ = Frame(declare_parameter<std::string>("base_frame", ""), "base_link");
   antenna_frame_ = declare_parameter<std::string>("antenna_frame", "");
   laser_frame_ = Frame(declare_parameter<std::string>("laser_frame", ""), "os_lidar");
@@ -977,6 +978,17 @@ std::vector<std::pair<std::string, std::string>> MapGatewayNode::BuildValues()
   in.laser = laser_;
   in.map_stamp = map_stamp_;
   in.clock_offset_s = clock_offset_.Value(now);
+  // §18: the localisation's age from the newest map -> odom the buffer holds. The buffer keeps a
+  // frame's newest transform however old, so a frozen publisher (slam_toolbox with its LiDAR
+  // gone) makes the age grow from now on; nothing here waits for a costmap or any other stamp.
+  std::optional<double> loc_stamp;
+  try {
+    loc_stamp = StampSeconds(
+      tf_buffer_->lookupTransform(map_frame_, odom_frame_, tf2::TimePointZero).header.stamp);
+  } catch (const tf2::TransformException &) {
+    // None since the gateway started: unknown.
+  }
+  in.loc_age_s = LocAge(now, loc_stamp);
   return StateValues(in);
 }
 
@@ -1016,13 +1028,15 @@ void MapGatewayNode::FlushTick()
     return;  // no state before the epoch is known: a state must always carry a valid epoch
   }
   auto values = BuildValues();
-  // A change is a change of anything but the two values that move by themselves; those are
+  // A change is a change of anything but the three values that move by themselves; those are
   // refreshed by the heartbeat.
   auto significant = [](std::vector<std::pair<std::string, std::string>> v) {
     v.erase(
       std::remove_if(
         v.begin(), v.end(),
-        [](const auto & kv) { return kv.first == "fix_age_s" || kv.first == "clock_offset_s"; }),
+        [](const auto & kv) {
+          return kv.first == "fix_age_s" || kv.first == "clock_offset_s" || kv.first == "loc_age_s";
+        }),
       v.end());
     return v;
   };

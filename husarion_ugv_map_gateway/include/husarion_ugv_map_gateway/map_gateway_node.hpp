@@ -121,7 +121,7 @@ private:
     double timeout_s, std::function<void(typename SrvT::Response::SharedPtr)> done);
 
   // Parameters.
-  std::string map_frame_, base_frame_, antenna_frame_, laser_frame_;
+  std::string map_frame_, odom_frame_, base_frame_, antenna_frame_, laser_frame_;
   std::string map_topic_;
   std::string maps_directory_, data_dir_, session_path_;
   double pose_max_age_s_ = 1.0;
