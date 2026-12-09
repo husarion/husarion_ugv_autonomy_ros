@@ -2,6 +2,12 @@
 
 A collection of packages containing autonomous functionalities for Husarion UGV vehicles.
 
+| ROS distro     | Supported                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Jazzy          | ✅ latest release: [`0.1.5`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/0.1.5) tag           |
+| Humble         | ❌ last supported: [`humble`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/humble) tag         |
+| Noetic (ROS 1) | ❌ last supported: [`ros1-final`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/ros1-final) tag |
+
 ![autonomy-result](https://github-readme-figures.s3.eu-central-1.amazonaws.com/panther/husarion_ugv/husarion_ugv_autonomy.gif)
 
 ## 🛠️ Setup Repository
