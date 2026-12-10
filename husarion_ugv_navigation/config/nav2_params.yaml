@@ -4,8 +4,8 @@
   bt_navigator:
     ros__parameters:
       use_sim_time: false
-      global_frame: <namespace>/map
-      robot_base_frame: <namespace>/base_link
+      global_frame: map
+      robot_base_frame: base_link
       odom_topic: odometry/filtered
       plugin_lib_names:
         - is_estop # rename it to match standard (is_estop_bt_node)
@@ -136,8 +136,8 @@
       ros__parameters:
         use_sim_time: false
 
-        global_frame: <namespace>/odom
-        robot_base_frame: <namespace>/base_link
+        global_frame: odom
+        robot_base_frame: base_link
         transform_tolerance: 0.1
 
         update_frequency: 5.0
@@ -224,8 +224,8 @@
       ros__parameters:
         use_sim_time: false
 
-        global_frame: <namespace>/map
-        robot_base_frame: <namespace>/base_link
+        global_frame: map
+        robot_base_frame: base_link
         transform_tolerance: 0.1
 
         update_frequency: 1.0
@@ -339,9 +339,9 @@
       use_sim_time: false
       enable_stamped_cmd_vel: true
 
-      global_frame: <namespace>/map
-      local_frame: <namespace>/odom
-      robot_base_frame: <namespace>/base_link
+      global_frame: map
+      local_frame: odom
+      robot_base_frame: base_link
       transform_tolerance: 0.1
 
       costmap_topic: local_costmap/costmap_raw
@@ -394,8 +394,8 @@
   collision_monitor:
     ros__parameters:
       use_sim_time: True
-      base_frame_id: <namespace>/base_footprint
-      odom_frame_id: <namespace>/odom
+      base_frame_id: base_footprint
+      odom_frame_id: odom
       cmd_vel_in_topic: cmd_vel_smoothed
       cmd_vel_out_topic: cmd_vel
       enable_stamped_cmd_vel: true
@@ -433,9 +433,9 @@
     ros__parameters:
       use_sim_time: false
 
-      global_frame_id: <namespace>/map
-      odom_frame_id: <namespace>/odom
-      base_frame_id: <namespace>/base_link
+      global_frame_id: map
+      odom_frame_id: odom
+      base_frame_id: base_link
 
       scan_topic: <scan_topic>
 
@@ -501,7 +501,7 @@
     ros__parameters:
       use_sim_time: false
       yaml_filename: map.yaml
-      frame_id: <namespace>/map
+      frame_id: map
 
   map_autosaver:
     ros__parameters:
@@ -522,9 +522,9 @@
       ceres_loss_function: None #HuberLoss
 
       # ROS Parameters
-      odom_frame: <namespace>/odom
-      map_frame: <namespace>/map
-      base_frame: <namespace>/base_link
+      odom_frame: odom
+      map_frame: map
+      base_frame: base_link
       scan_topic: <scan_topic>
       mode: mapping #localization
 
@@ -590,7 +590,7 @@
       scan_time: 0.1
       range_min: 0.7
       range_max: 20.0
-      target_frame: <namespace>/base_footprint
+      target_frame: base_footprint
       transform_tolerance: 0.01
       inf_epsilon: 1.0
       use_inf: true
@@ -599,7 +599,7 @@
     ros__parameters:
       input_topic: <observation_topic>
       output_topic: <observation_topic>_filtered
-      target_frame: <namespace>/base_footprint
+      target_frame: base_footprint
       # pointcloud_crop_box takes named boxes since its multi-cropbox change (1a73cb8); flat
       # min_x..max_z keys are ignored there and leave it on its default 2 m box.
       crop_boxes_names: [robot_box]
