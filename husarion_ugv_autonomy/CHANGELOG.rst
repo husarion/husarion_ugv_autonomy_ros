@@ -1,5 +1,5 @@
-Forthcoming
------------
+0.1.8 (2026-12-10)
+------------------
 * Merge remote-tracking branch 'origin/ros2' into lyrical
   # Conflicts:
   #	husarion_ugv_autonomy/autonomy_deps.repos
