@@ -1,3 +1,11 @@
+Forthcoming
+-----------
+* Merge remote-tracking branch 'origin/ros2' into lyrical
+  # Conflicts:
+  #	husarion_ugv_autonomy/autonomy_deps.repos
+  #	husarion_ugv_docking/include/husarion_ugv_docking/charging_dock.hpp
+* Contributors: rafal.gorecki
+
 0.1.7 (2026-12-10)
 ------------------
 
