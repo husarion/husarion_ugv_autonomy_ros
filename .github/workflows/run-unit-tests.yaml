@@ -30,24 +30,76 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install ccache
+        run: |
+          apt-get update
+          apt-get install -y ccache
+
+      - name: Configure ccache
+        run: |
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.ros_distro }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.ros_distro }}-
+
+      # action-ros-ci clones this repo again under a random src/<prefix>/ directory on every
+      # run, which changes every compile path and defeats ccache. "paths" builds our packages
+      # from the stable actions/checkout copy instead (ros_ws lives inside it, hence ../);
+      # src/* and src/*/* pick up the .repos dependencies but stop short of the random clone,
+      # which sits one level deeper.
       - name: Build and test
         uses: ros-tooling/action-ros-ci@v0.4
+        id: build_test
         with:
           vcs-repo-file-url: ${{ github.workspace }}/husarion_ugv_autonomy/autonomy_deps.repos
           target-ros2-distro: ${{ matrix.ros_distro }}
           colcon-defaults: |
             {
               "build": {
-                "cmake-args": ["-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=ON"],
-                "packages-up-to": [
-                    "husarion_ugv_autonomy"
+                "paths": ["src/*", "src/*/*", "../husarion_ugv*"],
+                "packages-up-to": ["husarion_ugv_autonomy"],
+                "cmake-args": [
+                  "-DCMAKE_BUILD_TYPE=Release",
+                  "-DBUILD_TESTING=ON",
+                  "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
+                  "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
                 ]
               },
               "test": {
+                "paths": ["src/*", "src/*/*", "../husarion_ugv*"],
                 "packages-select": [
-                    "husarion_ugv_autonomy",
-                    "husarion_ugv_docking",
-                    "husarion_ugv_navigation"
+                  "husarion_ugv_autonomy",
+                  "husarion_ugv_docking",
+                  "husarion_ugv_navigation"
                 ]
               }
             }
+
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
+
+      # Saved even when tests fail: the compiled objects are still valid.
+      - name: Save ccache
+        if: always() && steps.build_test.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.ros_distro }}-${{ github.sha }}
+
+      - name: Upload test results
+        if: failure() && steps.build_test.outputs.ros-workspace-directory-name != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.ros_distro }}
+          path: |
+            ${{ steps.build_test.outputs.ros-workspace-directory-name }}/build/*/test_results
+            ${{ steps.build_test.outputs.ros-workspace-directory-name }}/log/latest_test
+          if-no-files-found: ignore
+          retention-days: 14
