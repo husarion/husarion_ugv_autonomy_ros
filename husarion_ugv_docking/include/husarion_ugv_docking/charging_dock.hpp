@@ -19,8 +19,8 @@
 #include <string>
 #include <thread>
 
-#include <tf2/utils.h>
-#include <tf2_ros/buffer.h>
+#include <tf2/utils.hpp>
+#include <tf2_ros/buffer.hpp>
 #include <opennav_docking/pose_filter.hpp>
 #include <opennav_docking_core/charging_dock.hpp>
 #include <opennav_docking_core/docking_exceptions.hpp>

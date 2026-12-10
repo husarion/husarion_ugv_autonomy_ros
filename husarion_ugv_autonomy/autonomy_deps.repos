@@ -6,16 +6,16 @@ repositories:
   husarion_ugv_ros:
     type: git
     url: https://github.com/husarion/husarion_ugv_ros
-    version: 876ee7ce05d0692a9cb293f74b15e793096cac2c
+    version: 18931ec9adb4f3f1c87b8ca6a319bd625b9a5f28
   husarion_components_description:
     type: git
     url: https://github.com/husarion/husarion_components_description.git
-    version: 5b92d1ce55d6503896e0a59ac910358c7e516d93
+    version: bfe264cbf469b6d190bd084d7a48f9ceb1e6f6d9
   pointcloud_crop_box:
     type: git
     url: https://github.com/husarion/pointcloud_crop_box
-    version: 1a73cb85775fb31d453c16faed366e5a44d5fd2a
+    version: dbe9aba5995dc1557cf8de6c37382237e43c0c59
   wibotic_ros:
     type: git
     url: https://github.com/husarion/wibotic_ros/
-    version: 0c8ddfad86ae7ee82fe701212d4406267e9641de
+    version: 3ddcf3592d7b0c404493af70ec6e7b1c610b9de5
