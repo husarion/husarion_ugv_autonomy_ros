@@ -58,7 +58,7 @@ protected:
 
   void ActivateWiboticInfo();
 
-  rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
+  husarion_ugv_docking::DockParentNode::SharedPtr node_;
   std::shared_ptr<ChargingDockWrapper> dock_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr dock_pose_pub;
   tf2_ros::Buffer::SharedPtr tf_buffer_;
@@ -66,7 +66,7 @@ protected:
 
 TestChargingDock::TestChargingDock()
 {
-  node_ = std::make_shared<rclcpp_lifecycle::LifecycleNode>("test_node");
+  node_ = std::make_shared<husarion_ugv_docking::DockParentNode>("test_node");
   tf_buffer_ = std::make_shared<tf2_ros::Buffer>(node_->get_clock());
 
   // Silence error about dedicated thread's being necessary

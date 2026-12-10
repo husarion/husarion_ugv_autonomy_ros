@@ -4,7 +4,7 @@ x-common-config:
 
 services:
   gazebo:
-    image: husarion/husarion-ugv-gazebo:jazzy-add-parameter-to-disable-orientation
+    image: ${GAZEBO_IMAGE:-husarion/husarion-ugv-gazebo:jazzy-add-parameter-to-disable-orientation}
     container_name: gazebo
     <<: *common-config
     runtime: nvidia
@@ -35,6 +35,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        ROS_DISTRO: ${ROS_DISTRO:-jazzy}
     container_name: docking
     <<: *common-config
     volumes:
@@ -65,6 +67,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        ROS_DISTRO: ${ROS_DISTRO:-jazzy}
     container_name: navigation
     <<: *common-config
     volumes:

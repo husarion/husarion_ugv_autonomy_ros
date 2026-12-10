@@ -68,6 +68,9 @@
         temperature: 0.3
         gamma: 0.015
         motion_model: DiffDrive
+        # Nav2 1.5 (Lyrical) loads the motion model as a plugin; Jazzy ignores this
+        DiffDrive:
+          plugin: mppi::DiffDriveMotionModel
         regenerate_noises: true
         visualize: false
         AckermannConstraints:

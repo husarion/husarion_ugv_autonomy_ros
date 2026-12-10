@@ -20,6 +20,14 @@
 
 #include <behaviortree_cpp/condition_node.h>
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp_lifecycle/lifecycle_node.hpp>
+
+// Nav2 1.4 (Kilted) and newer keep a nav2::LifecycleNode on the BT blackboard instead of an
+// rclcpp::Node. This plugin uses only the API both node types share.
+#if __has_include(<nav2_ros_common/lifecycle_node.hpp>)
+#include <nav2_ros_common/lifecycle_node.hpp>
+#define HUSARION_UGV_NAVIGATION_NAV2_ROS_COMMON 1
+#endif
 
 #include <std_msgs/msg/bool.hpp>
 
@@ -71,7 +79,11 @@ public:
 
 private:
   rclcpp::executors::SingleThreadedExecutor::SharedPtr executor_;
+#ifdef HUSARION_UGV_NAVIGATION_NAV2_ROS_COMMON
+  rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
+#else
   rclcpp::Node::SharedPtr node_;
+#endif
   rclcpp::CallbackGroup::SharedPtr callback_group_;
   rclcpp::executors::SingleThreadedExecutor callback_group_executor_;
   std::thread callback_group_executor_thread;

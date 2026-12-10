@@ -16,7 +16,13 @@
 
 #include <stdexcept>
 
+#ifdef HUSARION_UGV_DOCKING_NAV2_ROS_COMMON
+#include <nav2_ros_common/node_utils.hpp>
+namespace nav2_node_utils = nav2;
+#else
 #include <nav2_util/node_utils.hpp>
+namespace nav2_node_utils = nav2_util;
+#endif
 
 #include "husarion_ugv_utils/common_utilities.hpp"
 
@@ -26,7 +32,7 @@ namespace husarion_ugv_docking
 {
 
 void ChargingDock::configure(
-  const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent, const std::string & name,
+  const DockParentNode::WeakPtr & parent, const std::string & name,
   std::shared_ptr<tf2_ros::Buffer> tf)
 {
   name_ = name;
@@ -38,7 +44,7 @@ void ChargingDock::configure(
   tf2_buffer_ = tf;
 
   node_ = parent;
-  auto node = node_.lock();
+  rclcpp_lifecycle::LifecycleNode::SharedPtr node = node_.lock();
   if (!node) {
     throw std::runtime_error("Failed to lock node");
   }
@@ -62,7 +68,7 @@ void ChargingDock::cleanup()
 
 void ChargingDock::activate()
 {
-  auto node = node_.lock();
+  rclcpp_lifecycle::LifecycleNode::SharedPtr node = node_.lock();
   dock_pose_sub_ = node->create_subscription<PoseStampedMsg>(
     "docking/dock_pose", 1, std::bind(&ChargingDock::setDockPose, this, std::placeholders::_1));
   staging_pose_pub_ = node->create_publisher<PoseStampedMsg>("docking/staging_pose", 1);
@@ -93,29 +99,30 @@ void ChargingDock::deactivate()
 
 void ChargingDock::declareParameters(const rclcpp_lifecycle::LifecycleNode::SharedPtr & node)
 {
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, "base_frame", rclcpp::ParameterValue("base_link"));
 
-  nav2_util::declare_parameter_if_not_declared(node, "fixed_frame", rclcpp::ParameterValue("odom"));
+  nav2_node_utils::declare_parameter_if_not_declared(
+    node, "fixed_frame", rclcpp::ParameterValue("odom"));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".external_detection_timeout", rclcpp::ParameterValue(0.0));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".docking_distance_threshold", rclcpp::ParameterValue(0.05));
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".docking_yaw_threshold", rclcpp::ParameterValue(0.3));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".staging_x_offset", rclcpp::ParameterValue(-0.7));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".filter_coef", rclcpp::ParameterValue(0.1));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".use_wibotic_info", rclcpp::ParameterValue(true));
 
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_node_utils::declare_parameter_if_not_declared(
     node, name_ + ".wibotic_info_timeout", rclcpp::ParameterValue(1.5));
 }
 
@@ -164,7 +171,7 @@ bool ChargingDock::getRefinedPose(PoseStampedMsg & pose, std::string /* frame */
   }
 
   {
-    auto node = node_.lock();
+    rclcpp_lifecycle::LifecycleNode::SharedPtr node = node_.lock();
     request_detection_time = node->now();
   }
 
@@ -359,7 +366,7 @@ bool ChargingDock::IsWiboticInfoTimeout()
 
   rclcpp::Time requested_wibotic_info_time;
   {
-    auto node = node_.lock();
+    rclcpp_lifecycle::LifecycleNode::SharedPtr node = node_.lock();
     requested_wibotic_info_time = node->now();
   }
 

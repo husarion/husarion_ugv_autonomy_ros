@@ -1,16 +1,13 @@
+# jazzy or lyrical. husarnet/ros has no lyrical image, husarion/ros has both distros.
 ARG ROS_DISTRO=jazzy
-ARG PREFIX=
 
-FROM husarnet/ros:${PREFIX}${ROS_DISTRO}-ros-core
-
-ARG PREFIX
+FROM husarion/ros:${ROS_DISTRO}-ros-core
 
 WORKDIR /ros2_ws
 
 COPY . /ros2_ws/src/husarion_ugv_autonomy_ros
 
-RUN MYDISTRO=${PREFIX:-ros}; MYDISTRO=${MYDISTRO//-/} && \
-    apt-get update --fix-missing && \
+RUN apt-get update --fix-missing && \
     apt upgrade -y && \
     apt-get install -y \
         python3-pip \
@@ -45,3 +42,7 @@ RUN MYDISTRO=${PREFIX:-ros}; MYDISTRO=${MYDISTRO//-/} && \
     apt-get autoremove -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
+
+# The husarion/ros entrypoint sources only /opt/ros; the husarnet/ros one also sourced the workspace.
+RUN printf '#!/bin/bash\nset -e\nsource "/opt/ros/$ROS_DISTRO/setup.bash"\nsource "/ros2_ws/install/setup.bash"\nexec "$@"\n' > /ros_entrypoint.sh && \
+    chmod +x /ros_entrypoint.sh

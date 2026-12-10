@@ -33,7 +33,12 @@ foreach(PACKAGE IN ITEMS ${PACKAGE_DEPENDENCIES})
   find_package(${PACKAGE} REQUIRED)
 endforeach()
 
-find_package(nav2_util REQUIRED)
+# nav2_ros_common replaced nav2_util for the docking plugin API in Nav2 1.4
+# (Kilted)
+find_package(nav2_ros_common QUIET)
+if(NOT nav2_ros_common_FOUND)
+  find_package(nav2_util REQUIRED)
+endif()
 
 find_package(
   Python
@@ -70,18 +75,31 @@ target_link_libraries(
             ${wibotic_msgs_TARGETS}
             yaml-cpp::yaml-cpp)
 
-target_link_libraries(${PROJECT_NAME}_common
-                      INTERFACE nav2_util::nav2_util_core)
+if(nav2_ros_common_FOUND)
+  target_link_libraries(${PROJECT_NAME}_common
+                        INTERFACE nav2_ros_common::nav2_ros_common)
+else()
+  target_link_libraries(${PROJECT_NAME}_common
+                        INTERFACE nav2_util::nav2_util_core)
+endif()
 
-# opennav_docking exports pose_filter as a library, not as a CMake target
-find_library(
-  OPENNAV_DOCKING_POSE_FILTER_LIBRARY pose_filter REQUIRED
-  HINTS ${opennav_docking_LIBRARY_DIRS} ${opennav_docking_DIR}/../../../lib)
-target_include_directories(
-  ${PROJECT_NAME}_common INTERFACE ${opennav_docking_INCLUDE_DIRS}
-                                   ${opennav_docking_core_INCLUDE_DIRS})
-target_link_libraries(${PROJECT_NAME}_common
-                      INTERFACE ${OPENNAV_DOCKING_POSE_FILTER_LIBRARY})
+# opennav_docking exports CMake targets since Nav2 1.4; on Jazzy only libraries
+# and include dirs
+if(TARGET opennav_docking::pose_filter)
+  target_link_libraries(
+    ${PROJECT_NAME}_common INTERFACE opennav_docking::pose_filter
+                                     opennav_docking_core::opennav_docking_core)
+else()
+  find_library(
+    OPENNAV_DOCKING_POSE_FILTER_LIBRARY pose_filter
+    HINTS ${opennav_docking_LIBRARY_DIRS} ${opennav_docking_DIR}/../../../lib
+          REQUIRED)
+  target_include_directories(
+    ${PROJECT_NAME}_common INTERFACE ${opennav_docking_INCLUDE_DIRS}
+                                     ${opennav_docking_core_INCLUDE_DIRS})
+  target_link_libraries(${PROJECT_NAME}_common
+                        INTERFACE ${OPENNAV_DOCKING_POSE_FILTER_LIBRARY})
+endif()
 
 pluginlib_export_plugin_description_file(opennav_docking_core plugin.xml)
 
