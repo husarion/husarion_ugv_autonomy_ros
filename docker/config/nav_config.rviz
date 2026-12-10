@@ -191,7 +191,7 @@ Visualization Manager:
             Inertia: false
             Mass: false
           Name: RobotModel
-          TF Prefix: panther
+          TF Prefix: ""
           Update Interval: 0
           Value: true
           Visual Enabled: true
@@ -268,13 +268,13 @@ Visualization Manager:
             Filter size: 10
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/map
+            Value: map
           Update Topic:
             Depth: 5
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/map_updates
+            Value: map_updates
           Use Timestamp: false
           Value: true
         - Alpha: 1
@@ -303,7 +303,7 @@ Visualization Manager:
             Filter size: 10
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/plan
+            Value: plan
           Value: true
         - Alpha: 0.699999988079071
           Binary representation: false
@@ -319,13 +319,13 @@ Visualization Manager:
             Filter size: 10
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/global_costmap/costmap
+            Value: global_costmap/costmap
           Update Topic:
             Depth: 5
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/global_costmap/costmap_updates
+            Value: global_costmap/costmap_updates
           Use Timestamp: false
           Value: true
         - Alpha: 0.699999988079071
@@ -342,13 +342,13 @@ Visualization Manager:
             Filter size: 10
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/local_costmap/costmap
+            Value: local_costmap/costmap
           Update Topic:
             Depth: 5
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/local_costmap/costmap_updates
+            Value: local_costmap/costmap_updates
           Use Timestamp: false
           Value: true
         - Alpha: 1
@@ -380,7 +380,7 @@ Visualization Manager:
             Durability Policy: Volatile
             History Policy: Keep Last
             Reliability Policy: Reliable
-            Value: /panther/velodyne_points
+            Value: velodyne_points
           Use Fixed Frame: true
           Use rainbow: true
           Value: false
@@ -389,7 +389,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: panther/map
+    Fixed Frame: map
     Frame Rate: 30
   Name: root
   Tools:
