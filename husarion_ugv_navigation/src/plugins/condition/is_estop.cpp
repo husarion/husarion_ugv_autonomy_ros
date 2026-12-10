@@ -27,7 +27,11 @@ IsEStop::IsEStop(const std::string & condition_name, const BT::NodeConfig & conf
 : BT::ConditionNode(condition_name, conf), estop_(true), topic_("hardware/e_stop")
 {
   getInput("topic", topic_);
+#ifdef HUSARION_UGV_NAVIGATION_NAV2_ROS_COMMON
+  node_ = config().blackboard->get<nav2::LifecycleNode::SharedPtr>("node");
+#else
   node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
+#endif
   callback_group_ = node_->create_callback_group(
     rclcpp::CallbackGroupType::MutuallyExclusive, false);
   callback_group_executor_.add_callback_group(callback_group_, node_->get_node_base_interface());

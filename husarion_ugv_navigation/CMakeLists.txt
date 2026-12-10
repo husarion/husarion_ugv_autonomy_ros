@@ -12,11 +12,15 @@ set(PACKAGE_DEPENDENCIES
     nav_msgs
     nav2_msgs
     rclcpp
+    rclcpp_lifecycle
     std_msgs)
 
 foreach(PACKAGE IN ITEMS ${PACKAGE_DEPENDENCIES})
   find_package(${PACKAGE} REQUIRED)
 endforeach()
+
+# Nav2 1.4 (Kilted) and newer put a nav2::LifecycleNode on the BT blackboard
+find_package(nav2_ros_common QUIET)
 
 # One internal target with the include directory and every dependency
 add_library(${PROJECT_NAME}_common INTERFACE)
@@ -26,9 +30,17 @@ target_include_directories(
             $<INSTALL_INTERFACE:include>)
 target_link_libraries(
   ${PROJECT_NAME}_common
-  INTERFACE behaviortree_cpp::behaviortree_cpp ${lifecycle_msgs_TARGETS}
-            ${nav_msgs_TARGETS} ${nav2_msgs_TARGETS} rclcpp::rclcpp
+  INTERFACE behaviortree_cpp::behaviortree_cpp
+            ${lifecycle_msgs_TARGETS}
+            ${nav_msgs_TARGETS}
+            ${nav2_msgs_TARGETS}
+            rclcpp::rclcpp
+            rclcpp_lifecycle::rclcpp_lifecycle
             ${std_msgs_TARGETS})
+if(nav2_ros_common_FOUND)
+  target_link_libraries(${PROJECT_NAME}_common
+                        INTERFACE nav2_ros_common::nav2_ros_common)
+endif()
 
 # Executables
 add_executable(map_autosaver_node src/map_autosaver_main.cpp

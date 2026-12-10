@@ -4,6 +4,7 @@ A collection of packages containing autonomous functionalities for Husarion UGV 
 
 | ROS distro     | Supported                                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Lyrical        | ✅ [`lyrical`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/lyrical) branch                    |
 | Jazzy          | ✅ latest release: [`0.1.5`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/0.1.5) tag           |
 | Humble         | ❌ last supported: [`humble`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/humble) tag         |
 | Noetic (ROS 1) | ❌ last supported: [`ros1-final`](https://github.com/husarion/husarion_ugv_autonomy_ros/tree/ros1-final) tag |

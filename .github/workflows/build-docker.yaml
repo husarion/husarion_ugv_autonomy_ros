@@ -13,6 +13,10 @@ on:
         required: true
         type: string
         default: development
+      ros_distros:
+        description: JSON list of ROS distros to build (ignored for a "stable" release, which builds target_distro)
+        type: string
+        default: '["jazzy", "lyrical"]'
       target_distro:
         description: In case of "stable" release specify the ROS distro of the existing docker image (eg.
           jazzy)
@@ -38,6 +42,10 @@ on:
         options:
           - development
           - stable
+      ros_distros:
+        description: JSON list of ROS distros to build (ignored for a "stable" release, which builds target_distro)
+        type: string
+        default: '["jazzy", "lyrical"]'
       target_distro:
         description: In case of "stable" release specify the ROS distro of the existing docker image (eg.
           jazzy)
@@ -67,10 +75,13 @@ env:
 
 jobs:
   build:
-    name: Build ${{ matrix.platform }}
+    name: Build ${{ matrix.ros_distro }} ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
+        ros_distro: ${{ fromJSON(inputs.build_type == 'stable' && format('["{0}"]', inputs.target_distro
+          || 'jazzy') || inputs.ros_distros || '["jazzy", "lyrical"]') }}
+        platform: [linux/amd64, linux/arm64]
         include:
           - platform: linux/amd64
             runner: ubuntu-24.04
@@ -106,7 +117,7 @@ jobs:
           file: ./docker/Dockerfile
           platforms: ${{ matrix.platform }}
           build-args: |
-            ROS_DISTRO=${{ inputs.target_distro || 'jazzy' }}
+            ROS_DISTRO=${{ matrix.ros_distro }}
           outputs: type=image,name=${{ env.REGISTRY_IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
@@ -119,21 +130,26 @@ jobs:
       - name: Upload digest
         uses: actions/upload-artifact@v4
         with:
-          name: digests-${{ matrix.arch_name }}
+          name: digests-${{ matrix.ros_distro }}-${{ matrix.arch_name }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
 
   merge:
-    name: Merge the manifest
+    name: Merge the manifest ${{ matrix.ros_distro }}
     runs-on: ubuntu-latest
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        ros_distro: ${{ fromJSON(inputs.build_type == 'stable' && format('["{0}"]', inputs.target_distro
+          || 'jazzy') || inputs.ros_distros || '["jazzy", "lyrical"]') }}
     steps:
       - name: Download digests
         uses: actions/download-artifact@v4
         with:
           path: /tmp/digests
-          pattern: digests-*
+          pattern: digests-${{ matrix.ros_distro }}-*
           merge-multiple: true
 
       - name: Set up Docker Buildx
@@ -151,7 +167,7 @@ jobs:
           # github.ref_name is "<pr>/merge" when release.yaml calls this on a pull_request event
           BRANCH_NAME: ${{ inputs.branch_name || github.ref_name }}
         run: |
-          distro="${{ inputs.target_distro || 'jazzy' }}"
+          distro="${{ matrix.ros_distro }}"
           branch="$(echo "$BRANCH_NAME" | tr '/' '-')"
           sha7="$(echo '${{ github.sha }}' | cut -c1-7)"
           tag="${{ env.REGISTRY_IMAGE }}:${distro}-${branch}-${sha7}"

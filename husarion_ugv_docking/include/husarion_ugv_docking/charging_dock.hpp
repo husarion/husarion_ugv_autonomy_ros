@@ -19,14 +19,14 @@
 #include <string>
 #include <thread>
 
-#include <tf2/utils.hpp>
-#include <tf2_ros/buffer.hpp>
 #include <opennav_docking/pose_filter.hpp>
 #include <opennav_docking_core/charging_dock.hpp>
 #include <opennav_docking_core/docking_exceptions.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
+#include <tf2/utils.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2_ros/buffer.hpp>
 
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <lifecycle_msgs/msg/state.hpp>
@@ -37,8 +37,22 @@
 #include "husarion_ugv_msgs/msg/io_state.hpp"
 #include "wibotic_msgs/msg/wibotic_info.hpp"
 
+// Nav2 1.4 (Kilted) moved the docking plugin API from rclcpp_lifecycle::LifecycleNode to
+// nav2::LifecycleNode (nav2_ros_common). It derives from rclcpp_lifecycle::LifecycleNode, so this
+// plugin keeps using the rclcpp API through the base class on both Jazzy and Lyrical.
+#if __has_include(<nav2_ros_common/lifecycle_node.hpp>)
+#include <nav2_ros_common/lifecycle_node.hpp>
+#define HUSARION_UGV_DOCKING_NAV2_ROS_COMMON 1
+#endif
+
 namespace husarion_ugv_docking
 {
+
+#ifdef HUSARION_UGV_DOCKING_NAV2_ROS_COMMON
+using DockParentNode = nav2::LifecycleNode;
+#else
+using DockParentNode = rclcpp_lifecycle::LifecycleNode;
+#endif
 
 constexpr double kWiboticChargingCurrentThreshold = 0.0;
 
@@ -64,13 +78,25 @@ public:
    * @param  tf A pointer to a TF buffer
    */
   void configure(
-    const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent, const std::string & name,
+    const DockParentNode::WeakPtr & parent, const std::string & name,
     std::shared_ptr<tf2_ros::Buffer> tf) override final;
 
   /**
    * @brief Method to cleanup resources used on shutdown.
    */
   void cleanup() override final;
+
+  /**
+   * @brief Detection is started by getRefinedPose() through the dock pose publisher. Required by
+   * Nav2 1.4 and newer, not called on Jazzy.
+   */
+  bool startDetectionProcess() { return true; }
+
+  /**
+   * @brief Detection is stopped by isCharging() through the dock pose publisher. Required by
+   * Nav2 1.4 and newer, not called on Jazzy.
+   */
+  bool stopDetectionProcess() { return true; }
 
   /**
    * @brief Method to active Behavior and any threads involved in execution.
@@ -205,7 +231,7 @@ protected:
   rclcpp::Logger logger_{rclcpp::get_logger("ChargingDock")};
   rclcpp::Clock steady_clock_{RCL_STEADY_TIME};
 
-  rclcpp_lifecycle::LifecycleNode::WeakPtr node_;
+  DockParentNode::WeakPtr node_;
   tf2_ros::Buffer::SharedPtr tf2_buffer_;
 
   rclcpp::Publisher<PoseStampedMsg>::SharedPtr staging_pose_pub_;
