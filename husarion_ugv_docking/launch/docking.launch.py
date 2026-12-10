@@ -13,7 +13,7 @@
 # limitations under the License.
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
@@ -21,7 +21,7 @@ from launch.substitutions import (
     PathJoinSubstitution,
     PythonExpression,
 )
-from launch_ros.actions import Node
+from launch_ros.actions import Node, PushRosNamespace, SetRemap
 from launch_ros.substitutions import FindPackageShare
 from nav2_common.launch import ReplaceString
 
@@ -87,12 +87,9 @@ def generate_launch_description():
         choices=[True, False, "True", "False", "true", "false", "1", "0"],
     )
 
-    ns = PythonExpression(["'", namespace, "' + '/' if '", namespace, "' else ''"])
     namespaced_docking_server_config = ReplaceString(
         source_file=docking_server_config_path,
         replacements={
-            "<robot_namespace>": ns,
-            "//": "",
             "<use_wibotic_info_param>": PythonExpression(
                 ["'false' if ", use_sim, " else '", use_wibotic_info, "'"]
             ),
@@ -112,7 +109,6 @@ def generate_launch_description():
         package="opennav_docking",
         executable="opennav_docking",
         name="docking_server",
-        namespace=namespace,
         parameters=[
             namespaced_docking_server_config,
             {"use_sim_time": use_sim},
@@ -126,7 +122,6 @@ def generate_launch_description():
         package="nav2_lifecycle_manager",
         executable="lifecycle_manager",
         name="nav2_docking_lifecycle_manager",
-        namespace=namespace,
         parameters=[
             {
                 "autostart": True,
@@ -146,7 +141,6 @@ def generate_launch_description():
             {"use_sim_time": use_sim},
         ],
         name="dock_pose_publisher",
-        namespace=namespace,
         emulate_tty=True,
         arguments=["--ros-args", "--log-level", log_level, "--log-level", "rcl:=INFO"],
     )
@@ -155,7 +149,6 @@ def generate_launch_description():
         package="apriltag_ros",
         executable="apriltag_node",
         parameters=[{"use_sim_time": use_sim}, apriltag_config_path],
-        namespace=namespace,
         emulate_tty=True,
         remappings={
             "camera_info": camera_info_topic,
@@ -168,7 +161,6 @@ def generate_launch_description():
         package="husarion_ugv_docking",
         executable="dock_database_updater",
         name="dock_database_updater",
-        namespace=namespace,
         parameters=[
             namespaced_docking_server_config,
             {"use_sim_time": use_sim},
@@ -187,13 +179,11 @@ def generate_launch_description():
                 ]
             ),
         ),
-        launch_arguments={"namespace": namespace}.items(),
     )
 
     wibotic_connector_can = Node(
         package="wibotic_connector_can",
         executable="wibotic_connector_can",
-        namespace=namespace,
         emulate_tty=True,
         parameters=[{"max_service_call_retries": 20}],
         arguments=["--ros-args", "--log-level", log_level, "--log-level", "rcl:=INFO"],
@@ -209,7 +199,6 @@ def generate_launch_description():
             {"bt_project_path": bt_project_path},
         ],
         arguments=["--ros-args", "--log-level", log_level, "--log-level", "rcl:=INFO"],
-        namespace=namespace,
         emulate_tty=True,
     )
 
@@ -218,7 +207,6 @@ def generate_launch_description():
         executable="send_to_dock_node",
         name="send_to_dock",
         parameters=[send_to_dock_config_path],
-        namespace=namespace,
         emulate_tty=True,
     )
 
@@ -232,10 +220,27 @@ def generate_launch_description():
                 ]
             ),
         ),
-        launch_arguments={
-            "namespace": namespace,
-        }.items(),
         condition=IfCondition(use_sim),
+    )
+
+    # The robot publishes its TF on the namespaced tf with unprefixed frames, so every node,
+    # including the dock station publishers, reads and writes the namespaced tf.
+    docking_group = GroupAction(
+        [
+            PushRosNamespace(namespace),
+            SetRemap(src="/tf", dst="tf"),
+            SetRemap(src="/tf_static", dst="tf_static"),
+            station_launch,
+            docking_server_node,
+            docking_server_activate_node,
+            dock_pose_publisher,
+            apriltag_node,
+            dock_database_updater,
+            docking_manager_node,
+            wibotic_connector_can,
+            send_to_dock_node,
+            spawn_charging_docks,
+        ]
     )
 
     return LaunchDescription(
@@ -248,15 +253,6 @@ def generate_launch_description():
             declare_log_level,
             declare_send_to_dock_config_path,
             declare_use_wibotic_info_arg,
-            station_launch,
-            docking_server_node,
-            docking_server_activate_node,
-            dock_pose_publisher,
-            apriltag_node,
-            dock_database_updater,
-            docking_manager_node,
-            wibotic_connector_can,
-            send_to_dock_node,
-            spawn_charging_docks,
+            docking_group,
         ]
     )

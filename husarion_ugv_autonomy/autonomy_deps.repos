@@ -6,7 +6,7 @@ repositories:
   husarion_ugv_ros:
     type: git
     url: https://github.com/husarion/husarion_ugv_ros
-    version: 18931ec9adb4f3f1c87b8ca6a319bd625b9a5f28
+    version: 0392fc59dcc03c867206c27aa8ed71d26c296d7f
   husarion_components_description:
     type: git
     url: https://github.com/husarion/husarion_components_description.git
